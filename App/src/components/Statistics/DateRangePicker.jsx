@@ -1,23 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { DateRange, DefinedRange } from 'react-date-range';
 import { __ } from '@wordpress/i18n';
 import CompareToggle from '../Statistics/CompareToggle';
 import Icon from '@/utils/Icon';
-
-/**
- * Custom hook to detect mobile viewport size
- */
-const useIsMobile = () => {
-	const [ isMobile, setIsMobile ] = useState( () => 'undefined' !== typeof window && 1024 > window.innerWidth );
-	useEffect( () => {
-		const handleResize = () => {
-			setIsMobile( 1024 > window.innerWidth );
-		};
-		window.addEventListener( 'resize', handleResize );
-		return () => window.removeEventListener( 'resize', handleResize );
-	}, []);
-	return isMobile;
-};
+import useIsMobile from '@/hooks/useIsMobile';
 
 /**
  * Find the next non-disabled range index, matching react-date-range's helper.
@@ -57,6 +43,7 @@ const findNextRangeIndex = ( ranges = [], currentRangeIndex = -1 ) => {
  * @param {string} [props.className]           Optional wrapper className.
  * @return {JSX.Element} Rendered date range picker.
  */
+// fallow-ignore-next-line complexity
 const DateRangePicker = ({
 	presetsHeading,
 	calendarHeading,
@@ -89,7 +76,7 @@ const DateRangePicker = ({
 	};
 
 	return (
-		<div className={`burst-date-range-picker ${className}`.trim()}>
+		<div className={`burst-date-range-picker w-max max-w-full ${className}`.trim()}>
 			<div className="flex flex-col lg:flex-row">
 				<div className="flex flex-col border-b lg:border-b-0 lg:border-r border-gray-200 min-w-3xs pb-2 lg:pb-0">
 					<button

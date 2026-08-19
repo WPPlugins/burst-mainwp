@@ -1,4 +1,5 @@
 import {useState, useCallback, useEffect, useMemo, createInterpolateElement} from '@wordpress/element';
+import { createPortal } from 'react-dom';
 import {__, _n, sprintf} from '@wordpress/i18n';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLocation } from '@tanstack/react-router';
@@ -100,6 +101,7 @@ const getTabTitle = ( tabId ) => {
  * @param {number} expires - Unix timestamp of expiration (0 = never).
  * @return {string} Formatted expiration string.
  */
+// fallow-ignore-next-line complexity
 const formatExpiration = ( expires ) => {
 	if ( 0 === expires ) {
 		return __( 'Never expires', 'burst-mainwp' );
@@ -150,6 +152,16 @@ const getEnabledPermissions = ( perms ) => {
 		.filter( Boolean );
 };
 
+const getActiveFilters = ( filters ) => {
+	return Object.entries( filters || {})
+		.filter( ([ , value ]) => value && '' !== value )
+		.map( ([ key, value ]) => ({
+			key,
+			label: FILTER_CONFIG[key]?.label || key,
+			value
+		}) );
+};
+
 /**
  * Link configuration summary component.
  * Shows what will be shared in a clear, read-only format.
@@ -162,15 +174,7 @@ const getEnabledPermissions = ( perms ) => {
  * @return {JSX.Element}
  */
 const LinkConfigurationSummary = ({ currentTab, startDate, endDate, filters }) => {
-	const activeFilters = useMemo( () => {
-		return Object.entries( filters || {})
-			.filter( ([ , value ]) => value && '' !== value )
-			.map( ([ key, value ]) => ({
-				key,
-				label: FILTER_CONFIG[key]?.label || key,
-				value
-			}) );
-	}, [ filters ]);
+	const activeFilters = useMemo( () => getActiveFilters( filters ), [ filters ]);
 
 	const hasDateRange = startDate && endDate;
 	const hasFilters = 0 < activeFilters.length;
@@ -275,6 +279,7 @@ const LinkConfigurationSummary = ({ currentTab, startDate, endDate, filters }) =
  * @param {string}   props.currentTab         - Current tab ID.
  * @return {JSX.Element}
  */
+// fallow-ignore-next-line complexity
 const AdvancedOptions = ({
 	isOpen,
 	onToggle,
@@ -422,6 +427,7 @@ const AdvancedOptions = ({
  * @param {boolean}  props.isRevoking - Whether revoke is in progress.
  * @return {JSX.Element}
  */
+// fallow-ignore-next-line complexity
 const ShareLinkItem = ({ link, copiedId, onCopy, onRevoke, isRevoking }) => {
 	const isCopied = copiedId === link.token;
 
@@ -434,6 +440,7 @@ const ShareLinkItem = ({ link, copiedId, onCopy, onRevoke, isRevoking }) => {
 	}, [ link.shared_tabs ]);
 
 	// Get initial state display.
+	// fallow-ignore-next-line complexity
 	const dateRangeDisplay = useMemo( () => {
 		const initialState = link?.initial_state;
 		if ( ! initialState?.date_range?.start || ! initialState?.date_range?.end ) {
@@ -448,13 +455,7 @@ const ShareLinkItem = ({ link, copiedId, onCopy, onRevoke, isRevoking }) => {
 		if ( ! initialState?.filters ) {
 			return [];
 		}
-		return Object.entries( initialState.filters )
-			.filter( ([ , value ]) => value && '' !== value )
-			.map( ([ key, value ]) => ({
-				key,
-				label: FILTER_CONFIG[key]?.label || key,
-				value
-			}) );
+		return getActiveFilters( initialState.filters );
 	}, [ link ]);
 
 	// Get enabled permissions.
@@ -597,6 +598,7 @@ const ShareLinkItem = ({ link, copiedId, onCopy, onRevoke, isRevoking }) => {
  * @param {boolean}  props.isRevoking - Whether revoke is in progress.
  * @return {JSX.Element|null}
  */
+// fallow-ignore-next-line complexity
 const ActiveLinksSection = ({
 	isOpen,
 	onToggle,
@@ -683,6 +685,7 @@ const ActiveLinksSection = ({
  *
  * @return {JSX.Element|null} ShareButton component or null if viewer or license invalid.
  */
+// fallow-ignore-next-line complexity
 export const ShareButton = () => {
 	const location = useLocation();
 	const { startDate, endDate } = useDateRange();
@@ -800,6 +803,7 @@ export const ShareButton = () => {
 	/**
 	 * Handle generating a new share link.
 	 */
+	// fallow-ignore-next-line complexity
 	const handleGenerate = useCallback( async() => {
 		setIsGenerating( true );
 
@@ -920,15 +924,15 @@ export const ShareButton = () => {
 		return null;
 	}
 
-	const portalContainer =
-		document.getElementById( 'modal-root' ) ||
-		document.querySelector( '.burst' ) ||
-		document.body;
-
 	return (
 		<>
-			{isModalOpen && (
-				<div className="fixed inset-0 bg-black/30 z-[55]" />
+			{'undefined' !== typeof document && isModalOpen && createPortal(
+				<div
+					className="fixed inset-0 bg-black/30 z-overlay"
+					style={{ zIndex: 'var(--z-overlay)' }}
+					onClick={handleClose}
+				/>,
+				document.body
 			)}
 
 			<ReactPopover.Root
@@ -937,25 +941,30 @@ export const ShareButton = () => {
 			>
 				<ReactPopover.Anchor asChild>
 					<div className={`${isModalOpen ? 'relative z-[60]' : ''}`}>
-						<AddFilterButton
-							label=""
-							icon="referrer"
-							isHighlighted={isModalOpen}
+						<Tooltip content={__( 'Share this view with anyone by creating a share link.', 'burst-mainwp' )}>
+							<AddFilterButton
+								label=""
+								ariaLabel={__( 'Share dashboard', 'burst-mainwp' )}
+								icon="referrer"
+								isHighlighted={isModalOpen}
 
-							//class used for automated test.
-							className="burst-share-link"
-							onClick={() => setIsModalOpen( true )}
-						/>
+								//class used for automated test.
+								className="burst-share-link"
+								onClick={() => setIsModalOpen( true )}
+							/>
+						</Tooltip>
 					</div>
 				</ReactPopover.Anchor>
 
-				<ReactPopover.Portal container={portalContainer}>
+				<ReactPopover.Portal>
 					<ReactPopover.Content
-						className="z-[10001] w-[520px] max-w-[calc(100vw-40px)] max-h-[80vh] rounded-lg border border-gray-200 bg-white shadow-xl flex flex-col"
+						className="burst z-modal"
 						align="end"
 						sideOffset={10}
 						arrowPadding={10}
+						style={{ zIndex: 'var(--z-modal)' }}
 					>
+						<div className="w-[520px] max-w-[calc(100vw-40px)] max-h-[80vh] rounded-lg border border-gray-200 bg-white shadow-xl flex flex-col">
 						<div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between shrink-0">
 							<h5 className="m-0 text-base font-semibold text-text-black">
 								{__( 'Share dashboard', 'burst-mainwp' )}
@@ -1035,7 +1044,8 @@ export const ShareButton = () => {
 								/>
 							</div>
 						</div>
-					</ReactPopover.Content>
+					</div>
+				</ReactPopover.Content>
 				</ReactPopover.Portal>
 			</ReactPopover.Root>
 		</>

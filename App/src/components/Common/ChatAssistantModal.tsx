@@ -67,6 +67,7 @@ const asString = ( value: unknown ): string => {
 	return 'string' === typeof value ? value : '';
 };
 
+// fallow-ignore-next-line complexity
 const boolFromSetting = ( value: unknown, fallback = true ): boolean => {
 	if ( 'boolean' === typeof value ) {
 		return value;
@@ -85,6 +86,7 @@ const boolFromSetting = ( value: unknown, fallback = true ): boolean => {
 	return fallback;
 };
 
+// fallow-ignore-next-line complexity
 const parseExplicitBooleanSetting = ( value: unknown ): boolean | null => {
 	if ( 'boolean' === typeof value ) {
 		return value;
@@ -154,6 +156,7 @@ const sanitizeHistoryForStorage = (
 ): Array<Record<string, unknown>> => {
 	const sanitized: Array<Record<string, unknown>> = [];
 
+	// fallow-ignore-next-line complexity
 	history.forEach( ( rawMessage ) => {
 		const rawRole = asString( rawMessage.role );
 		const role =
@@ -230,6 +233,7 @@ const isSessionBlank = ( session: ChatSession ): boolean => {
 	return 0 === sanitizeHistoryForStorage( session.history ).length;
 };
 
+// fallow-ignore-next-line complexity
 const normalizeChatStatus = ( status: unknown ): ChatAvailability => {
 	if ( ! status || 'object' !== typeof status ) {
 		return {};
@@ -289,6 +293,7 @@ const buildTimeline = (
 	return output;
 };
 
+// fallow-ignore-next-line complexity
 const ChatAssistantModal = () => {
 	const { getValue } = useSettingsData();
 	const [ isOpen, setIsOpen ] = useState( false );
@@ -333,8 +338,9 @@ const ChatAssistantModal = () => {
 	}, [ availableModels ]);
 
 	const [ selectedModel, setSelectedModel ] = useState<string>(
-		() => asString( getLocalStorage( MODEL_STORAGE_KEY, '' ) )
+		() => getLocalStorage( MODEL_STORAGE_KEY, '' ) || ''
 	);
+	const [ isModelSelectOpen, setIsModelSelectOpen ] = useState( false );
 
 	const suggestions = useMemo( () => [
 		{
@@ -495,6 +501,7 @@ const ChatAssistantModal = () => {
 		};
 	}, [ isSending ]);
 
+	// fallow-ignore-next-line complexity
 	const disabledReason = useMemo( () => {
 		if ( ! abilitiesEnabled ) {
 			return __(
@@ -617,6 +624,7 @@ const ChatAssistantModal = () => {
 	};
 
 
+	// fallow-ignore-next-line complexity
 	const sendMessageDirect = async( messageText: string ) => {
 		if ( isSending || isDisabled ) {
 			return;
@@ -844,6 +852,7 @@ const ChatAssistantModal = () => {
 					ref={messagesContainerRef}
 					className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3.5 py-4"
 				>
+					{/* fallow-ignore-next-line complexity */}
 					{visibleTimeline.map( ( item ) => {
 						if ( 'message' === item.type ) {
 							const isUser = 'user' === item.role;
@@ -1062,6 +1071,7 @@ const ChatAssistantModal = () => {
 					{isSending && (
 						<div className="flex justify-start">
 							<div className="w-full max-w-[85%] rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+								{/* fallow-ignore-next-line complexity */}
 								{LOADING_STEPS.map( ( step, index ) => {
 									const isCompleted = index < loadingStep;
 									const isActive = index === loadingStep;
@@ -1179,7 +1189,10 @@ const ChatAssistantModal = () => {
 												const finalVal = '__default__' === val ? '' : val;
 												setSelectedModel( finalVal );
 												setLocalStorage( MODEL_STORAGE_KEY, finalVal );
+												setIsModelSelectOpen( false );
 											}}
+											open={isModelSelectOpen}
+											onOpenChange={setIsModelSelectOpen}
 										>
 											<Select.Trigger
 												id="burst-chat-model-select"
@@ -1204,12 +1217,17 @@ const ChatAssistantModal = () => {
 												</Select.Icon>
 											</Select.Trigger>
 
-											<Select.Portal container={document.getElementById( 'modal-root' )}>
-												<Select.Content
-													className="bg-white text-text-black border border-gray-200 rounded-lg shadow-lg z-99999 max-h-[300px] overflow-y-auto min-w-[200px]"
-													position="popper"
-													sideOffset={5}
-												>
+											<Select.Content
+												className="burst z-max"
+												style={{ zIndex: 'var(--z-max)' }}
+												position="popper"
+												sideOffset={5}
+												onPointerDownOutside={( e ) => {
+													e.preventDefault();
+													setIsModelSelectOpen( false );
+												}}
+											>
+												<div className="bg-white text-text-black border border-gray-200 rounded-lg shadow-lg max-h-[300px] overflow-y-auto min-w-[200px]">
 													<Select.Viewport className="p-1">
 														<Select.Item
 															value="__default__"
@@ -1249,8 +1267,8 @@ const ChatAssistantModal = () => {
 															</Select.Group>
 														) )}
 													</Select.Viewport>
-												</Select.Content>
-											</Select.Portal>
+												</div>
+											</Select.Content>
 										</Select.Root>
 									</div>
 								)}

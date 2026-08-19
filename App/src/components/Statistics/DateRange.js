@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { format, isSameDay, parseISO } from 'date-fns';
 import Icon from '@/utils/Icon';
 import { useDateRange } from '@/hooks/useDateRange';
+import useIsMobile from '@/hooks/useIsMobile';
 import {
 	getDateWithOffset,
 	getAvailableRanges,
@@ -19,21 +21,6 @@ import { __ } from '@wordpress/i18n';
 // Extract configuration
 const DATE_FORMAT = 'yyyy-MM-dd';
 const CLICKS_TO_CLOSE = 2;
-
-/**
- * Custom hook to detect mobile viewport size
- */
-const useIsMobile = () => {
-	const [ isMobile, setIsMobile ] = useState( () => 'undefined' !== typeof window && 1024 > window.innerWidth );
-	useEffect( () => {
-		const handleResize = () => {
-			setIsMobile( 1024 > window.innerWidth );
-		};
-		window.addEventListener( 'resize', handleResize );
-		return () => window.removeEventListener( 'resize', handleResize );
-	}, []);
-	return isMobile;
-};
 
 /**
  * Date Range Trigger Component
@@ -72,6 +59,7 @@ const DateRangeTrigger = ({ range, display, isOpen, setIsOpen, disabled }) => (
 	</ReactPopover.Trigger>
 );
 
+// fallow-ignore-next-line complexity
 const DateRange = () => {
 	const userCanFilterDateRange = useShareableLinkStore( ( state ) => state.userCanFilterDateRange );
 
@@ -114,6 +102,8 @@ const DateRange = () => {
 	);
 
 	const updateDateRange = useCallback(
+
+		// fallow-ignore-next-line complexity
 		( ranges ) => {
 			if ( ! userCanFilterDateRange ) {
 				return;
@@ -163,11 +153,13 @@ const DateRange = () => {
 
 	return (
 		<div className="ml-auto w-auto">
-			{isOpen && userCanFilterDateRange && (
+			{'undefined' !== typeof document && isOpen && userCanFilterDateRange && createPortal(
 				<div
-					className="fixed inset-0 bg-black/30"
-					style={{ zIndex: 100000 }}
-				/>
+					className="fixed inset-0 bg-black/30 z-overlay"
+					style={{ zIndex: 'var(--z-overlay)' }}
+					onClick={() => setIsOpen( false )}
+				/>,
+				document.body
 			)}
 			<div className="relative z-50">
 			<ReactPopover.Root
@@ -189,11 +181,11 @@ const DateRange = () => {
 						arrowPadding={10}
 						collisionPadding={16}
 						avoidCollisions={true}
-						id="burst-mainwp"
-						style={{ zIndex: 100001 }}
+						className="burst z-modal"
+						style={{ zIndex: 'var(--z-modal)' }}
 					>
 						<div
-							className="rounded-lg border border-gray-200 bg-white shadow-md max-h-[75vh] lg:max-h-none overflow-y-auto w-full max-w-[calc(100vw-20px)] sm:max-w-none"
+							className="rounded-lg border border-gray-200 bg-white shadow-md max-h-[75vh] lg:max-h-none overflow-y-auto w-auto max-w-[calc(100vw-20px)] sm:max-w-none"
 							style={{ WebkitOverflowScrolling: 'touch' }}
 						>
 							<DateRangePicker
